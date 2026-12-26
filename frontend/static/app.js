@@ -280,13 +280,28 @@ function closeDrawer() {
 }
 
 function sectionHeader(eyebrowText, title, subtitle, actions) {
-  return el("div", { className: "section-header" }, [
+  return el("div", { className: "section-header page-heading" }, [
     el("div", null, [
       eyebrowText ? el("p", { className: "eyebrow", text: eyebrowText }) : null,
       el("h1", { className: "view-title", text: title }),
       subtitle ? el("p", { className: "section-subtitle", text: subtitle }) : null,
     ]),
     actions && actions.length ? el("div", { className: "header-actions" }, actions) : null,
+  ]);
+}
+
+function filterSummary(count, total, noun, filter, defaults, inputId) {
+  const changed = Object.keys(defaults).some((key) => filter[key] !== defaults[key]);
+  return el("div", { className: "filter-meta-row" }, [
+    el("span", null, [el("strong", { text: String(count) }), ` of ${total} ${noun}`]),
+    changed ? el("button", {
+      type: "button", className: "btn btn-secondary btn-compact", text: "Clear filters",
+      onClick: () => {
+        Object.assign(filter, defaults);
+        renderCurrentViewPreserveFocus(inputId, 0);
+        announce(`Showing all ${total} ${noun}.`);
+      },
+    }) : null,
   ]);
 }
 
@@ -586,19 +601,25 @@ function renderOverviewView() {
   frag.appendChild(el("section", { className: "briefing-band", "aria-labelledby": "overview-h1" }, [
     el("div", null, [
       el("p", { className: "eyebrow", text: "Northbridge Research · Demo inventory" }),
-      el("h1", { id: "overview-h1", className: "display-title", text: `${unresolved.length} unresolved finding${unresolved.length === 1 ? "" : "s"}` }),
-      el("p", { className: "lead-copy", text: `${p.unresolved_verified} verified · ${p.unresolved_pending_review} pending review` }),
+      el("h1", { id: "overview-h1", className: "display-title" }, [
+        el("span", { className: "finding-total", text: String(unresolved.length) }),
+        ` unresolved finding${unresolved.length === 1 ? "" : "s"}`,
+      ]),
+      el("p", { className: "lead-copy" }, [
+        el("strong", { text: String(p.unresolved_verified) }), " verified · ",
+        el("strong", { text: String(p.unresolved_pending_review) }), " pending review",
+      ]),
+      el("div", { className: "action-row" }, [
+        el("a", { href: "#findings", className: "btn btn-primary", text: "Inspect findings" }),
+        el("a", { href: "#reports", className: "btn btn-secondary", text: "Open SQL reports" }),
+      ]),
+      el("h2", { className: "asset-label", text: `Unresolved by asset · ${affected} of ${ranked.length} affected` }),
       el("div", { className: "asset-index", role: "group", "aria-label": "Inspect assets by unresolved finding count" },
         ranked.map((asset) => el("button", {
           type: "button", className: "asset-key", dataset: { affected: asset.unresolved_findings > 0 },
           title: asset.asset_name, "aria-label": `${asset.asset_name}, unresolved findings: ${asset.unresolved_findings}`,
           onClick: (event) => openDrawer({ kicker: asset.environment, title: asset.asset_name, content: buildAssetDetail(asset.asset_id), trigger: event.currentTarget }),
         }, [el("span", { text: asset.asset_name.replace(/^demo-/, "") }), el("strong", { text: String(asset.unresolved_findings) })]))),
-      el("p", { className: "section-subtitle", text: `Unresolved findings by asset · ${affected} of ${ranked.length} affected` }),
-      el("div", { className: "action-row" }, [
-        el("a", { href: "#findings", className: "btn btn-primary", text: "Inspect Findings" }),
-        el("a", { href: "#reports", className: "btn btn-secondary", text: "Open SQL Reports" }),
-      ]),
     ]),
     el("section", { className: "severity-ledger", "aria-label": "CVEs by severity" }, [
       el("div", { className: "section-header" }, [
@@ -841,15 +862,8 @@ function renderCvesView() {
     ]),
   ]));
 
-  frame.appendChild(el("div", { className: "filter-meta-row" }, [
-    el("span", { text: `Showing ${list.length} of ${s.vulnerabilities.length} vulnerabilities` }),
-    (f.q || f.severity !== "ALL" || f.version !== "ALL")
-      ? el("button", {
-          type: "button", className: "btn btn-secondary btn-compact", text: "Clear filters",
-          onClick: () => { state.cveFilter = { q: "", severity: "ALL", version: "ALL", sort: "score_desc" }; renderCurrentView(); },
-        })
-      : null,
-  ]));
+  frame.appendChild(filterSummary(list.length, s.vulnerabilities.length, "CVEs", f,
+    { q: "", severity: "ALL", version: "ALL", sort: "score_desc" }, "cve-q"));
 
   if (!list.length) {
     frame.appendChild(emptyBlock("No matching vulnerabilities", "Clear or adjust the filters to display imported CVEs."));
@@ -963,6 +977,8 @@ function renderAssetsView() {
       ]),
     ]),
   ]);
+  filterFrame.appendChild(filterSummary(list.length, s.assets.length, "assets", f,
+    { q: "", env: "ALL", type: "ALL", sort: "risk_desc" }, "asset-q"));
   frag.appendChild(filterFrame);
 
   if (!list.length) {
@@ -1089,9 +1105,8 @@ function renderFindingsView() {
     ]),
   ]));
 
-  frame.appendChild(el("div", { className: "filter-meta-row" }, [
-    el("span", { text: `Showing ${list.length} of ${s.findings.length} findings` }),
-  ]));
+  frame.appendChild(filterSummary(list.length, s.findings.length, "findings", f,
+    { q: "", status: "ALL", verification: "ALL", env: "ALL" }, "find-q"));
 
   if (!list.length) {
     frame.appendChild(emptyBlock("No findings match", "Clear filters to display all findings."));
@@ -1293,6 +1308,8 @@ function renderRemediationView() {
     ]),
   ]);
 
+  frame.appendChild(filterSummary(list.length, s.remediations.length, "tasks", f,
+    { q: "", status: "ALL", analyst: "ALL" }, "task-q"));
   if (!list.length) {
     frame.appendChild(emptyBlock("No matching tasks", "Adjust or clear filters to show all tasks."));
   } else {
