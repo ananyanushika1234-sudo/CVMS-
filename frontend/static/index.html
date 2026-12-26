@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>CVMS Exposure Ledger</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%230d0e11'/%3E%3Crect x='5' y='6' width='14' height='4' rx='1' fill='none' stroke='%23828fff' stroke-width='1.8'/%3E%3Crect x='5' y='14' width='14' height='4' rx='1' fill='none' stroke='%23f7f8f8' stroke-width='1.8'/%3E%3Cpath d='M12 10v4' stroke='%23828fff' stroke-width='1.8'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/styles.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="top-nav">
+    <div class="top-nav-inner">
+      <a class="brand" href="#overview" aria-label="CVMS Exposure Ledger">
+        <svg class="brand-mark" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+          <rect width="24" height="24" rx="5" fill="#15171c" stroke="#2e3139" stroke-width="1"/>
+          <rect x="5.5" y="6" width="13" height="3.8" rx="1" fill="none" stroke="#828fff" stroke-width="1.6"/>
+          <rect x="5.5" y="14.2" width="13" height="3.8" rx="1" fill="none" stroke="#f7f8f8" stroke-width="1.6"/>
+          <path d="M12 9.8v4.4" stroke="#828fff" stroke-width="1.6"/>
+        </svg>
+        <span class="brand-wordmark">CVMS</span>
+      </a>
+
+      <nav class="primary-nav" id="primary-nav" aria-label="Primary sections">
+        <a class="nav-link" href="#overview" data-route="overview">Overview</a>
+        <a class="nav-link" href="#cves" data-route="cves">CVEs<span class="nav-meta" id="nav-count-cves" aria-hidden="true"></span></a>
+        <a class="nav-link" href="#assets" data-route="assets">Assets<span class="nav-meta" id="nav-count-assets" aria-hidden="true"></span></a>
+        <a class="nav-link" href="#findings" data-route="findings">Findings<span class="nav-meta" id="nav-count-findings" aria-hidden="true"></span></a>
+        <a class="nav-link" href="#remediation" data-route="remediation">Remediation<span class="nav-meta" id="nav-count-tasks" aria-hidden="true"></span></a>
+        <a class="nav-link" href="#imports" data-route="imports">Imports</a>
+        <a class="nav-link" href="#reports" data-route="reports">SQL Reports</a>
+      </nav>
+
+      <div class="top-nav-actions">
+        <div class="conn-status" id="conn-status" title="Oracle connection status">
+          <span class="conn-dot" id="conn-dot" data-state="loading" aria-hidden="true"></span>
+          <span class="conn-text" id="conn-label">Connecting</span>
+        </div>
+        <button type="button" class="btn btn-secondary btn-compact" id="refresh-btn">Refresh</button>
+        <button
+          type="button"
+          class="btn btn-secondary btn-compact mobile-menu-btn"
+          id="mobile-menu-btn"
+          aria-expanded="false"
+          aria-controls="mobile-nav-sheet"
+        >
+          <span>Menu</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="sheet-backdrop" id="nav-backdrop" hidden></div>
+  <aside
+    class="mobile-nav-sheet"
+    id="mobile-nav-sheet"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Navigation menu"
+    hidden
+  >
+    <div class="sheet-header">
+      <span class="brand-wordmark">CVMS Navigation</span>
+      <button type="button" class="icon-btn" id="mobile-close-btn" aria-label="Close navigation menu">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>
+    <nav class="mobile-nav-list" aria-label="Mobile sections">
+      <a class="mobile-nav-link" href="#overview" data-route="overview">Overview</a>
+      <a class="mobile-nav-link" href="#cves" data-route="cves">Vulnerabilities (CVEs)</a>
+      <a class="mobile-nav-link" href="#assets" data-route="assets">Assets &amp; Inventory</a>
+      <a class="mobile-nav-link" href="#findings" data-route="findings">Findings &amp; Evidence</a>
+      <a class="mobile-nav-link" href="#remediation" data-route="remediation">Remediation &amp; Analysts</a>
+      <a class="mobile-nav-link" href="#imports" data-route="imports">Import Audit</a>
+      <a class="mobile-nav-link" href="#reports" data-route="reports">SQL Views &amp; Reports</a>
+    </nav>
+    <div class="sheet-footer">
+      <div class="conn-meta" id="conn-meta">Local Oracle session</div>
+      <div class="conn-meta" id="sync-stamp">Not loaded yet</div>
+    </div>
+  </aside>
+
+  <main id="main-content" class="main-shell" tabindex="-1">
+    <div class="sr-only" id="live-status" aria-live="polite" aria-atomic="true"></div>
+    <div id="view-root" class="view-root"></div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <span class="brand-wordmark">CVMS</span>
+        <span class="footer-meta">Oracle 11g XE · Local demo</span>
+      </div>
+      <p class="footer-copy">Northbridge Research is a fictional inventory on the 192.0.2.0/24 documentation network.</p>
+      <div class="footer-stamp" id="footer-stamp"></div>
+    </div>
+  </footer>
+
+  <div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
+  <aside
+    class="detail-drawer"
+    id="detail-drawer"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="drawer-title"
+    hidden
+  >
+    <div class="drawer-header">
+      <div class="drawer-title-wrap">
+        <p class="drawer-kicker" id="drawer-kicker"></p>
+        <h2 class="drawer-title" id="drawer-title">Details</h2>
+      </div>
+      <button type="button" class="icon-btn" id="drawer-close-btn" aria-label="Close detail panel">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>
+    <div class="drawer-body" id="drawer-body"></div>
+  </aside>
+</body>
+</html>
