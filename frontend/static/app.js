@@ -1324,19 +1324,20 @@ function renderRemediationView() {
   }
   frag.appendChild(frame);
 
-  const histSection = el("section", { "aria-labelledby": "hist-title" }, [
-    el("div", { className: "section-header" }, [
+  const historyCount = s.remediation_history.length;
+  const histSection = el("section", { className: historyCount ? null : "surface-frame", "aria-labelledby": "hist-title" }, [
+    el("div", { className: historyCount ? "section-header" : "frame-bar" }, [
       el("div", null, [
-        el("h2", { id: "hist-title", className: "section-title", text: `Status History (${s.remediation_history.length})` }),
-        el("p", { className: "section-subtitle", text: "Transactional audit trail populated by the REMEDIATION_HISTORY trigger." }),
+        el("h2", { id: "hist-title", className: "section-title", text: historyCount ? `Status History (${historyCount})` : "Status History" }),
+        el("p", { className: "section-subtitle", text: "Each entry shows what changed for a task and when." }),
       ]),
     ]),
   ]);
-  if (!s.remediation_history.length) {
-    histSection.appendChild(emptyBlock(
-      "No status transitions recorded yet",
-      "The demo seeds tasks in PENDING state. History rows appear after update_remediation_status runs in Oracle."
-    ));
+  if (!historyCount) {
+    histSection.appendChild(el("p", { className: "history-empty" }, [
+      el("span", { className: "history-clock", "aria-hidden": "true" }),
+      "No status changes yet.",
+    ]));
   } else {
     histSection.appendChild(el("div", { className: "surface-frame" }, [
       el("div", { className: "table-scroll", tabindex: "0", role: "region", "aria-label": "Remediation history table" }, [
