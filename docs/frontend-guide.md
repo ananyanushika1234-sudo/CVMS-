@@ -55,7 +55,7 @@ CSV export buttons generate downloadable CSV files locally in the browser from t
 
 Open **Remediation** to read analyst names, emails, specializations and workload. **Add analyst** and **Edit** accept a required name and email (up to 150 characters each) and an optional specialization (100 characters). Email is stored in lowercase. **Delete** opens a confirmation naming the analyst and email. Cancel or Escape dismisses it before submission. The server requires the matching ID and email and refuses deletion if tasks, evidence or history reference the analyst. No related records are removed. Successful changes reload the snapshot.
 
-The controls appear only if the server advertises `analyst_crud` in the report catalog and the snapshot is current. An older server shows a read-only message. The read-only server on port 8766 was used for browser checks. No mutation request or live write was tested. Test writes only after review in a disposable database. A timeout can leave the outcome unknown, so refresh before retrying.
+The controls appear only if the server advertises `analyst_crud` in the report catalog and the snapshot is current. An older server shows a read-only message. The read-only server on port 8766 was used for browser checks. A disposable analyst was created, updated and deleted on the local demo, and its removal was verified. Test writes only after review in a disposable database. A timeout can leave the outcome unknown, so refresh before retrying.
 
 There is no authentication or per-user authorization. Use a trusted local machine. Updates use the analyst ID and can overwrite another local edit. CVEs, assets, installations, findings, evidence, tasks and imports remain read-only here.
 

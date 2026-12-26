@@ -112,3 +112,7 @@ Run `python3 -m etl.normalizer data/processed/live --max-records 30` in a termin
 Run `python3 -m etl.cpe_dictionary data/processed/cpe-check 'cpe:2.3:a:eric_allman:sendmail:5.58:*:*:*:*:*:*:*'` to reconcile an inventory CPE against the official dictionary. The report lists exact dictionary entries and deprecation flags, indicates capped or changing result sets, and links checksummed raw pages. Dictionary identity supports inventory review. Applicability still depends on the corresponding CVE configuration.
 
 See the [architecture](ARCHITECTURE.md), [Mermaid ER diagram](docs/er-diagram.md), [relational schema](docs/relational-schema.md), [database workflow](docs/database-workflow.md) and [test report](docs/test-report.md). See [project status](PROJECT_STATUS.md) for verified progress and outstanding work.
+
+## Local frontend
+
+After completing the Oracle demo setup above, run `python frontend/server.py` from the repository root and open http://127.0.0.1:8765. Python 3 and the initialized, healthy Docker Oracle container are required. See the [frontend guide](docs/frontend-guide.md) for options, analyst controls and limitations.
