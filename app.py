@@ -266,7 +266,7 @@ def docs_file(filename):
         "CVMS-6-Table-Chen-ERD.svg",
         "CVMS-6-Table-Chen-ERD.pdf",
         "CVMS-6-Table-Chen-ERD.png",
-        "CVMS-Relational-Schema.pdf",
+        "CVMS.svg",
         "CVMS-Relational-Schema.png",
     }
     if filename not in allowed:

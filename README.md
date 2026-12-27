@@ -56,7 +56,7 @@ export CVMS_ORACLE_DSN=127.0.0.1:1521/FREEPDB1
 | `FINDING` | Asset–vulnerability pairs (`finding_id`, `asset_id`, `vulnerability_id`, `found_on`, `status`, `priority`, `updated_on`) |
 | `REMEDIATION` | Mitigation action history (`remediation_id`, `finding_id`, `action_note`, `action_date`) |
 
-All 5 relationships are binary. See [Chen ER Diagram](docs/CVMS-6-Table-Chen-ERD.pdf) and [Relational Schema](docs/CVMS-Relational-Schema.pdf).
+All 5 relationships are binary. See [Chen ER Diagram](docs/CVMS-6-Table-Chen-ERD.pdf) and [Relational Schema](docs/CVMS.svg).
 
 ---
 
