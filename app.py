@@ -1,4 +1,3 @@
-import json
 import os
 from contextlib import closing
 from pathlib import Path
@@ -186,7 +185,6 @@ def load_context():
         "urgent": urgent,
         "resolution_rate": resolution_rate,
         "telemetry": telemetry,
-        "telemetry_json": json.dumps(telemetry),
     }
 
 

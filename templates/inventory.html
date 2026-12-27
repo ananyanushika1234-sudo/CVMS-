@@ -205,7 +205,7 @@
 
 {% block scripts %}
 <script>
-const telemetry = {{ telemetry_json|safe }};
+const telemetry = {{ telemetry|tojson }};
 CVMS.renderBarChart('assetChart', {
   labels: telemetry.asset_stats.map(a => a.name.length > 20 ? a.name.slice(0, 18) + '…' : a.name),
   datasets: [

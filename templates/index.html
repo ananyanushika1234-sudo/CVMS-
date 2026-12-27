@@ -158,7 +158,7 @@
 
 {% block scripts %}
 <script>
-const telemetry = {{ telemetry_json|safe }};
+const telemetry = {{ telemetry|tojson }};
 
 CVMS.renderBarChart('statusChart', {
   labels: ['OPEN', 'IN_PROGRESS', 'RESOLVED'],

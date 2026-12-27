@@ -1,33 +1,21 @@
-"""Route and trigger integration tests on the SQLite demo."""
-import os
-import tempfile
+"""Route and trigger integration tests on Oracle."""
 import unittest
-from pathlib import Path
 from unittest.mock import patch
 
-os.environ["CVMS_DB"] = "sqlite"
-
-import db
 from app import app
 from importer import normalize
+from oracle_case import OracleCase
 
 def payload(score):
     return {"vulnerabilities":[{"cve":{"id":"CVE-2026-12345","descriptions":[{"lang":"en","value":"Synthetic test record"}],"metrics":{"cvssMetricV31":[{"type":"Primary","cvssData":{"baseScore":score}}]}}}]}
 
-class AppTests(unittest.TestCase):
+class AppTests(OracleCase):
     def setUp(self):
-        self.temp = tempfile.TemporaryDirectory()
-        self.addCleanup(self.temp.cleanup)
-        self.db_path = Path(self.temp.name) / "test.db"
-        self.patch = patch.object(db,"DB_PATH",str(self.db_path))
-        self.patch.start()
-        self.addCleanup(self.patch.stop)
-        db.initialize()
+        super().setUp()
         self.client = app.test_client()
 
     def read(self, query):
-        with db.connect() as con:
-            return con.execute(query).fetchall()
+        return self.db.execute(query).fetchall()
 
     def test_dashboard_and_create_inventory(self):
         self.assertEqual(self.client.get("/").status_code, 200)
@@ -58,14 +46,13 @@ class AppTests(unittest.TestCase):
         self.assertEqual(self.read("SELECT status FROM finding WHERE finding_id=1"),[("RESOLVED",)])
 
     def test_database_severity_threshold(self):
-        with db.connect() as con:
-            con.execute("UPDATE vulnerability SET cvss_score=9.0, severity='LOW' WHERE vulnerability_id=2")
+        self.db.execute("UPDATE vulnerability SET cvss_score=9.0, severity='LOW' WHERE vulnerability_id=2")
         self.assertEqual(self.read("SELECT severity FROM vulnerability WHERE vulnerability_id=2"),[("CRITICAL",)])
         self.assertEqual(self.read("SELECT priority FROM finding WHERE vulnerability_id=2"),[("URGENT",)])
         self.assertEqual(normalize({"vulnerabilities":[{"cve":{"id":"CVE-2026-67890"}}]}),[])
 
     def test_multipage_routes_and_docs(self):
-        for route in ("/", "/vulnerabilities", "/findings", "/inventory", "/remediation", "/architecture", "/docs/CVMS-6-Table-Chen-ERD.svg"):
+        for route in ("/", "/vulnerabilities", "/findings", "/inventory", "/remediation", "/architecture", "/docs/CVMS-6-Table-Chen-ERD.svg", "/docs/CVMS.svg"):
             with self.subTest(route=route):
                 res = self.client.get(route)
                 self.assertEqual(res.status_code, 200)
@@ -101,6 +88,13 @@ class AppTests(unittest.TestCase):
         for bad_id in ("9999", "0", "abc", ""):
             resp = self.client.post("/delete/asset", data={"asset_id": bad_id, "next": "/inventory"}, follow_redirects=True)
             self.assertEqual(resp.status_code, 200)
+
+    def test_oracle_labels_on_all_pages(self):
+        for route in ("/", "/vulnerabilities", "/findings", "/inventory", "/remediation", "/architecture"):
+            with self.subTest(route=route):
+                html = self.client.get(route).get_data(as_text=True)
+                self.assertIn("Oracle Database", html)
+                self.assertIn("Backend: ORACLE", html)
 
     def test_no_third_party_ui_libraries_in_templates(self):
         for route in ("/", "/vulnerabilities", "/findings", "/inventory", "/remediation", "/architecture"):

@@ -5,9 +5,6 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>{% block title %}CVMS{% endblock %} · Vulnerability ledger</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   <script src="{{ url_for('static', filename='cvms.js') }}"></script>
 </head>
@@ -52,7 +49,7 @@
     </nav>
 
     <div class="side-foot">
-      <div class="db-status"><span class="status-dot"></span> {{ "Oracle Database" if mode == "oracle" else "SQLite local demo" }}</div>
+      <div class="db-status"><span class="status-dot"></span> {{ mode|capitalize }} Database</div>
       <div style="margin-top:4px;">6 tables · 4 triggers</div>
     </div>
   </aside>

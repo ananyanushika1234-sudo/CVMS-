@@ -6,7 +6,27 @@ For a rule-by-rule breakdown against the DBMS Mini-Project guidelines, see [COMP
 
 ---
 
-## Quick Start (Oracle Database — Default)
+## Windows classroom demo with Oracle XE 11g
+
+On the configured laptop, double-click **run-demo.cmd** and open http://127.0.0.1:5000/.
+The sidebar should show **Oracle Database**. Follow the [presentation guide](DEMO.md).
+
+For first-time setup on this Windows configuration, start the local XE service and listener.
+Use 32-bit Oracle XE 11g with SQL*Plus and OCI on PATH, Python 3.12 (32-bit),
+the Python launcher and local Oracle administrator rights. Run **install-xe.cmd**.
+It prepares a separate environment, creates the dedicated `CVMS_LAB` schema,
+loads the sample records into an empty schema and checks the database objects.
+The installer never resets an existing account. A new installation requires an unused account name.
+The app connects as `CVMS_LAB` on `127.0.0.1:1521/XE`, using the matching 32-bit Oracle client.
+Keep the generated `.cvms-xe-password` file private. Exclude it, virtual environments and
+local database files from any submission archive. Use Ctrl+C in the launcher to stop the server.
+
+The application and tests require Oracle. Run the tests against the classroom schema
+when nobody is editing the demo. Each test loads the sample rows in a private transaction
+and rolls it back on exit, so changes are never committed to the classroom data.
+Run the Windows tests with `.venv-xe\Scripts\python.exe -X utf8 -m unittest discover -s tests -v`.
+
+## Linux quick start with Oracle Database Free
 
 **Prerequisites:** Python 3.10+ and Oracle Database Free (e.g. Oracle 23ai Free with `FREEPDB1` listening on `127.0.0.1:1521` and `sqlplus` available).
 
@@ -40,8 +60,6 @@ export CVMS_ORACLE_USER=team
 export CVMS_ORACLE_PASSWORD=team123
 export CVMS_ORACLE_DSN=127.0.0.1:1521/FREEPDB1
 ```
-
-*(For an offline SQLite demo without Oracle, run `CVMS_DB=sqlite .venv/bin/python app.py`.)*
 
 ---
 

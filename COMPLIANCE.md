@@ -8,8 +8,9 @@ This document maps every requirement from the **DBMS Mini-Project Do's and Don't
 
 * **Requirement:** MySQL or Oracle must be used as the backend database.
 * **Implementation:**
-  * Default backend in `db.py` (`MODE = os.getenv("CVMS_DB", "oracle")`) connects to **Oracle Database** via `python-oracledb` in Thin mode (`CVMS_ORACLE_THICK=0`).
-  * Default demo connection (`db.py` and `run.sh`):
+  * The application and integration suite use Oracle via `python-oracledb`. Each test rolls back its own transaction.
+  * Windows lab setup uses `install-xe.cmd` and `run-demo.cmd` with 32-bit Python and Oracle XE 11g in Thick mode. The dedicated account is `CVMS_LAB`. See [presentation guide](DEMO.md).
+  * Linux Oracle Free connection (`db.py` and `run.sh`, Thin mode by default):
     * **User:** `team`
     * **Password:** `team123`
     * **DSN:** `127.0.0.1:1521/FREEPDB1`
@@ -44,7 +45,7 @@ This document maps every requirement from the **DBMS Mini-Project Do's and Don't
 
 * **Requirement:** Implement all CRUD operations across the application.
 * **Implementation:**
-  * **SELECT:** Dashboard/pages load all 6 tables (`load_context()`), and `/architecture` executes the 3 multi-table `JOIN` reports from `sql/reports.sql`.
+  * **SELECT:** Dashboard/pages load all 6 tables (`load_context()`). The three live `JOIN` queries in `architecture_page()` are also available in `sql/reports.sql`.
   * **INSERT:**
     * `POST /add/asset`, `POST /add/software`, `POST /add/asset_software`, `POST /add/vulnerability`, `POST /add/finding`, `POST /add/remediation`
     * `POST /import` (NVD REST API v2.0 -> Python normalization -> parameterized `INSERT` / `UPDATE`)
@@ -97,8 +98,8 @@ Defined in `sql/triggers.sql` (Oracle PL/SQL):
 ## 8. Quick Viva / Demo Flow
 
 1. Open **Overview** (`/`) — inspect KPIs, stacked status chart, and interactive asset–software–CVE exposure graph.
-2. Open **CVE catalogue** (`/vulnerabilities`) — enter `CVE-2024-3094` and click **Fetch and import** (shows NVD REST API -> Python JSON normalization -> Oracle `INSERT`, CVSS `10.0` -> `CRITICAL` via `trg_cvss_severity`).
-3. Open **Asset findings** (`/findings`) — add a finding linking an asset to `CVE-2024-3094` (shows `trg_finding_priority` setting `URGENT`).
+2. In **CVE catalogue**, add a fictional local entry `LAB-101` with a score of 9.4. Oracle assigns `CRITICAL` severity.
+3. Open **Asset findings** and link the Web Server to `LAB-101`. Oracle assigns `URGENT` priority.
 4. Open **Remediation log** (`/remediation`) — log an action note for that `OPEN` finding (shows `trg_remediation_progress` moving status to `IN_PROGRESS`), then return to **Asset findings** to mark it `RESOLVED`.
 5. Update a CVE's CVSS score on **CVE catalogue** (e.g. `9.4 -> 5.0`) to demonstrate `trg_cvss_severity` + `trg_refresh_priority` updating linked finding priorities live.
 6. Open **Schema & reports** (`/architecture`) to show the Chen ERD, Relational Schema, 4 triggers, and live `JOIN` reports.

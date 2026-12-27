@@ -1,57 +1,31 @@
-"""Six-table database adapter: SQLite demo or explicit Oracle connection."""
+"""Oracle database access for the six-table CVMS schema."""
 import os
-import re
-import sqlite3
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+import oracledb
+
 TABLES = ("asset", "software", "vulnerability", "asset_software", "finding", "remediation")
 IDS = dict(zip(TABLES, ("asset_id", "software_id", "vulnerability_id",
                         "installation_id", "finding_id", "remediation_id")))
 MODE = os.getenv("CVMS_DB", "oracle").lower()
-DB_PATH = os.getenv("CVMS_SQLITE", str(ROOT / "cvms-demo.db"))
+if MODE != "oracle":
+    raise RuntimeError("CVMS requires Oracle. Use run-demo.cmd on Windows or run.sh on Linux.")
+
 ORACLE_USER = os.getenv("CVMS_ORACLE_USER", "team")
 ORACLE_PASSWORD = os.getenv("CVMS_ORACLE_PASSWORD", "team123")
 ORACLE_DSN = os.getenv("CVMS_ORACLE_DSN", "127.0.0.1:1521/FREEPDB1")
 
+
 def connect():
-    if MODE == "oracle":
-        import oracledb
-        return oracledb.connect(user=ORACLE_USER,
-                                password=ORACLE_PASSWORD,
-                                dsn=ORACLE_DSN)
-    db = sqlite3.connect(DB_PATH)
-    db.execute("PRAGMA foreign_keys=ON")
-    return db
+    return oracledb.connect(user=ORACLE_USER, password=ORACLE_PASSWORD, dsn=ORACLE_DSN)
+
 
 def initialize():
-    if MODE == "oracle":
-        import oracledb
-        if os.getenv("CVMS_ORACLE_THICK", "0") == "1":
-            lib = os.getenv("CVMS_ORACLE_CLIENT")
-            oracledb.init_oracle_client(lib_dir=lib) if lib else oracledb.init_oracle_client()
-        with connect() as db:
-            rows(db, "SELECT asset_id FROM asset")
-        return
-    path = Path(DB_PATH)
-    if path.exists():
-        return
-    db = connect()
-    try:
-        ddl = (ROOT / "sql/install_schema.sql").read_text()
-        ddl = ddl[ddl.index("CREATE TABLE"):].replace("SYSDATE", "CURRENT_TIMESTAMP")
-        seed = (ROOT / "sql/demo_data.sql").read_text()
-        seed = re.sub(r"(?mi)^(WHENEVER|SET DEFINE) .*\n", "", seed)
-        seed = re.sub(r"\bDATE\s+'(\d{4}-\d{2}-\d{2})'", r"'\1'", seed)
-        db.executescript(ddl)
-        db.executescript((ROOT / "sql/sqlite_triggers.sql").read_text())
-        db.executescript('BEGIN;\n' + seed)
-    except Exception:
-        db.close()
-        path.unlink(missing_ok=True)
-        raise
-    finally:
-        db.close()
+    if os.getenv("CVMS_ORACLE_THICK", "0") == "1":
+        lib = os.getenv("CVMS_ORACLE_CLIENT")
+        oracledb.init_oracle_client(lib_dir=lib) if lib else oracledb.init_oracle_client()
+    with connect() as db:
+        rows(db, "SELECT asset_id FROM asset WHERE 1 = 0")
+
 
 def rows(db, sql, params=None):
     """Run a parameterized SELECT and return dictionaries."""

@@ -1,9 +1,12 @@
 .env
 ..env.sw?
 .venv/
+.venv-xe/
+.cvms-xe-password
 __pycache__/
 *.py[cod]
 data/raw/
 data/processed/
 *.log
-cvms-demo.db
+*.db
+/CVMS-Oracle-Submission.zip
