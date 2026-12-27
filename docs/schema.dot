@@ -1,0 +1,16 @@
+digraph Schema {
+  graph [rankdir=LR,bgcolor=white,pad=0.35,ranksep=0.8,nodesep=0.45,labelloc=t,label="CVMS · Six-table relational schema",fontname="DejaVu Sans",fontsize=22];
+  node [shape=record,fontname="DejaVu Sans Mono",fontsize=11,style=filled,fillcolor="#f4f7f2",color="#214940"];
+  edge [fontname="DejaVu Sans",fontsize=10,color="#214940"];
+  asset [label="{ASSET|PK asset_id\lasset_name (UQ)\lasset_type\l}"];
+  software [label="{SOFTWARE|PK software_id\lvendor\lproduct_name\l}"];
+  installation [label="{ASSET_SOFTWARE|PK installation_id\lFK asset_id\lFK software_id\linstalled_version\l}"];
+  vuln [label="{VULNERABILITY|PK vulnerability_id\lreference_code (UQ)\ltitle\lseverity\lcvss_score\l}"];
+  finding [label="{FINDING|PK finding_id\lFK asset_id\lFK vulnerability_id\lfound_on\lstatus\lpriority\lupdated_on\l}"];
+  remediation [label="{REMEDIATION|PK remediation_id\lFK finding_id\laction_note\laction_date\l}"];
+  {rank=same; asset;software;vuln}
+  {rank=same;installation;finding}
+  asset -> installation [label="1 : N"];software -> installation [label="1 : N"];
+  asset -> finding [label="1 : N"];vuln -> finding [label="1 : N"];
+  finding -> remediation [label="1 : N"];
+}

@@ -1,0 +1,61 @@
+graph CVMS {
+  graph [bgcolor=white, splines=line, pad=0.26, labelloc=t,
+    label=<<B>CVMS — Entity–Relationship Diagram</B><BR/><FONT POINT-SIZE="12">Chen notation · Basic vulnerability tracking</FONT>>,
+    fontname="DejaVu Sans", fontsize=21];
+  node [fontname="DejaVu Sans", color="#161616", fontsize=15, penwidth=1.5, height=0.38, margin="0.12,0.07"];
+  edge [fontname="DejaVu Sans", color="#161616", fontsize=12, penwidth=1.1, labeldistance=2.1];
+
+  asset [shape=box, label="ASSET", pos="300,470!"];
+  asset_software [shape=box, label="INSTALLATION", pos="650,470!"];
+  software [shape=box, label="SOFTWARE", pos="1000,470!"];
+  finding [shape=box, label="FINDING", pos="300,237!"];
+  remediation [shape=box, label="REMEDIATION", pos="780,237!"];
+  vulnerability [shape=box, label="VULNERABILITY", pos="300,38!"];
+
+  has [shape=diamond, label="has", pos="475,470!"];
+  lists [shape=diamond, label="lists", pos="825,470!"];
+  records [shape=diamond, label="records", pos="300,357!"];
+  concerns [shape=diamond, label="concerns", pos="300,124!"];
+  addressed [shape=diamond, label="addressed by", pos="555,237!"];
+
+  asset -- has [taillabel="1"];
+  has -- asset_software [headlabel="N", color="#161616:#161616"];
+  software -- lists [taillabel="1"];
+  lists -- asset_software [headlabel="N", color="#161616:#161616"];
+  asset -- records [taillabel="1"];
+  records -- finding [headlabel="N", color="#161616:#161616"];
+  vulnerability -- concerns [taillabel="1"];
+  concerns -- finding [headlabel="N", color="#161616:#161616"];
+  finding -- addressed [taillabel="1"];
+  addressed -- remediation [headlabel="N", color="#161616:#161616"];
+
+  node [shape=ellipse, fontsize=11, penwidth=1.0];
+  a_id [label=<<U>asset_id</U>>, pos="185,540!"];
+  a_name [label="asset_name", pos="300,570!"];
+  a_type [label="asset_type", pos="414,540!"];
+  s_id [label=<<U>software_id</U>>, pos="884,540!"];
+  s_vendor [label="vendor", pos="1000,570!"];
+  s_name [label="product_name", pos="1110,540!"];
+  i_id [label=<<U>installation_id</U>>, pos="573,540!"];
+  i_version [label="installed_version", pos="734,540!"];
+  f_id [label=<<U>finding_id</U>>, pos="148,287!"];
+  f_status [label="status", pos="128,232!"];
+  f_date [label="found_on", pos="151,178!"];
+  f_priority [label="priority", pos="420,292!"];
+  f_update [label="updated_on", pos="418,181!"];
+  v_id [label=<<U>vulnerability_id</U>>, pos="166,92!"];
+  v_ref [label="reference_code", pos="126,20!"];
+  v_title [label="title", pos="441,83!"];
+  v_sev [label="severity", pos="448,27!"];
+  v_score [label="cvss_score", pos="300,-42!"];
+  r_id [label=<<U>remediation_id</U>>, pos="700,320!"];
+  r_note [label="action_note", pos="858,320!"];
+  r_date [label="action_date", pos="942,230!"];
+
+  asset -- { a_id a_name a_type };
+  software -- { s_id s_vendor s_name };
+  asset_software -- { i_id i_version };
+  finding -- { f_id f_status f_date f_priority f_update };
+  vulnerability -- { v_id v_ref v_title v_sev v_score };
+  remediation -- { r_id r_note r_date };
+}

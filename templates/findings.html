@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Asset findings{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="context-label">Finding table</div>
+    <h1>Asset findings</h1>
+    <p class="subtitle">Record verified asset–vulnerability pairs. Priority and update timestamps are maintained by database triggers.</p>
+  </div>
+</div>
+
+<div class="callout">
+  {{ icon('zap') }}
+  <div>
+    <strong>Automatic priority calculation</strong>
+    <p><code>trg_finding_priority</code> sets priority to <code>URGENT</code> when the linked CVE has CVSS ≥ 9.0, otherwise <code>NORMAL</code>. If a CVE's score changes on re-import, <code>trg_refresh_priority</code> updates all linked findings.</p>
+  </div>
+</div>
+
+<section class="panel">
+  <div class="panel-head">
+    <div>
+      <h2>Record finding</h2>
+      <p>Associate an affected asset with a known vulnerability.</p>
+    </div>
+    <span class="meta-count">{{ data.finding|length }} total</span>
+  </div>
+  <form action="{{ url_for('add_record', table='finding') }}" method="post" class="form-strip">
+    <input type="hidden" name="next" value="{{ url_for('findings_page') }}">
+    <div class="field grow">
+      <label for="finding_asset">Asset</label>
+      <select id="finding_asset" name="asset_id" required>
+        <option value="">Select asset</option>
+        {% for a in data.asset %}
+        <option value="{{ a.asset_id }}">{{ a.asset_name }} ({{ a.asset_type }})</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field grow">
+      <label for="finding_vuln">Vulnerability</label>
+      <select id="finding_vuln" name="vulnerability_id" required>
+        <option value="">Select CVE</option>
+        {% for v in data.vulnerability %}
+        <option value="{{ v.vulnerability_id }}">{{ v.reference_code }} · {{ v.severity }} ({{ v.cvss_score if v.cvss_score is not none else '—' }})</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit">{{ icon('plus') }} Record finding</button>
+  </form>
+
+  <div class="toolbar">
+    <div class="filter-group" id="findingFilters">
+      <button type="button" class="filter-btn active" data-filter="ALL">All</button>
+      <button type="button" class="filter-btn" data-filter="URGENT">Urgent</button>
+      <button type="button" class="filter-btn" data-filter="OPEN">Open</button>
+      <button type="button" class="filter-btn" data-filter="IN_PROGRESS">In progress</button>
+      <button type="button" class="filter-btn" data-filter="RESOLVED">Resolved</button>
+    </div>
+    <input type="search" id="findingSearch" class="search-input" placeholder="Search">
+  </div>
+
+  <div class="table-wrap">
+    <table id="findingTable">
+      <thead>
+        <tr><th>ID</th><th>Asset</th><th>Reference</th><th>Priority</th><th>Status</th><th>Updated</th><th style="text-align:right;">Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for f in data.finding %}
+        <tr data-status="{{ f.status }}" data-priority="{{ f.priority }}">
+          <td class="mono">#{{ f.finding_id }}</td>
+          <td>{{ lookup.asset[f.asset_id].asset_name }}</td>
+          <td class="mono">{{ lookup.vulnerability[f.vulnerability_id].reference_code }}</td>
+          <td><span class="tag {{ f.priority|lower }}">{{ f.priority }}</span></td>
+          <td>
+            <form method="post" action="{{ url_for('change_status') }}" class="inline-form">
+              <input type="hidden" name="next" value="{{ url_for('findings_page') }}">
+              <input type="hidden" name="finding_id" value="{{ f.finding_id }}">
+              <select name="status" aria-label="Status for finding {{ f.finding_id }}">
+                {% for s in statuses %}
+                <option {{ 'selected' if s == f.status else '' }}>{{ s }}</option>
+                {% endfor %}
+              </select>
+              <button type="submit" class="btn-secondary btn-sm">Save</button>
+            </form>
+          </td>
+          <td class="mono" style="color:var(--text-muted);">{{ f.updated_on|string|truncate(16, true, '') }}</td>
+          <td>
+            <div class="table-actions">
+              <a href="{{ url_for('remediation_page') }}" class="btn btn-secondary btn-sm">Log fix</a>
+              <form method="post" action="{{ url_for('delete_record', table='finding') }}" style="display:inline;" onsubmit="return confirm('Remove finding #{{ f.finding_id }} and its remediation notes?');">
+                <input type="hidden" name="next" value="{{ url_for('findings_page') }}">
+                <input type="hidden" name="finding_id" value="{{ f.finding_id }}">
+                <button type="submit" class="btn-danger btn-sm">{{ icon('trash-2') }} Remove</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" style="color:var(--text-muted);">No findings recorded.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function setupFindingFilters() {
+  let active = 'ALL';
+  const rows = Array.from(document.querySelectorAll('#findingTable tbody tr'));
+  const search = document.getElementById('findingSearch');
+
+  function apply() {
+    const q = search.value.trim().toLowerCase();
+    rows.forEach(tr => {
+      const matchFilter = active === 'ALL'
+        || (active === 'URGENT' && tr.dataset.priority === 'URGENT')
+        || tr.dataset.status === active;
+      const matchText = !q || tr.textContent.toLowerCase().includes(q);
+      tr.style.display = (matchFilter && matchText) ? '' : 'none';
+    });
+  }
+
+  document.querySelectorAll('#findingFilters .filter-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#findingFilters .filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      active = btn.dataset.filter;
+      apply();
+    });
+  });
+  search.addEventListener('input', apply);
+})();
+</script>
+{% endblock %}

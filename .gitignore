@@ -1,0 +1,9 @@
+.env
+..env.sw?
+.venv/
+__pycache__/
+*.py[cod]
+data/raw/
+data/processed/
+*.log
+cvms-demo.db

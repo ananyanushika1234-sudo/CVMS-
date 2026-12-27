@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Overview{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="context-label">Vulnerability ledger</div>
+    <h1>Overview</h1>
+    <p class="subtitle">Track registered assets, NVD CVE feeds, trigger-calculated findings, and remediation progress in one six-table database.</p>
+  </div>
+  <div class="header-actions">
+    <a href="{{ url_for('vulnerabilities_page') }}" class="btn btn-secondary">{{ icon('download-cloud') }} Import NVD CVEs</a>
+    <a href="{{ url_for('findings_page') }}" class="btn btn-primary">{{ icon('plus') }} Record finding</a>
+  </div>
+</div>
+
+<section class="kpi-strip" aria-label="Summary figures">
+  <div class="kpi-card">
+    <div class="kpi-label">Registered assets</div>
+    <div class="kpi-value">{{ data.asset|length }}</div>
+    <div class="kpi-meta">{{ data.asset_software|length }} software installations</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">CVE catalogue</div>
+    <div class="kpi-value">{{ data.vulnerability|length }}</div>
+    <div class="kpi-meta">Normalized NVD and local records</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Unresolved findings</div>
+    <div class="kpi-value">{{ unresolved }}</div>
+    <div class="kpi-meta">Open or in progress</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Urgent (CVSS ≥ 9.0)</div>
+    <div class="kpi-value {{ 'urgent' if urgent > 0 }}">{{ urgent }}</div>
+    <div class="kpi-meta">{{ resolution_rate }}% of all findings resolved</div>
+  </div>
+</section>
+
+<div class="layout-split">
+  <section class="panel" style="margin-bottom:0;">
+    <div class="panel-head">
+      <div>
+        <h2>Asset, software, and CVE exposure map</h2>
+        <p>Drag nodes or scroll to zoom. Hover any node to inspect installed versions and active findings.</p>
+      </div>
+      <span class="meta-count">{{ data.asset|length }} assets · {{ data.finding|length }} findings</span>
+    </div>
+    <div class="panel-body">
+      <div class="graph-box" id="topologyGraph">
+        <div class="graph-tooltip" id="graphTooltip"></div>
+      </div>
+      <div class="graph-legend">
+        <span class="legend-item"><span class="dot" style="background:#2dd4bf"></span> Asset</span>
+        <span class="legend-item"><span class="dot" style="background:#a1a1a6"></span> Software</span>
+        <span class="legend-item"><span class="dot" style="background:#e5484d"></span> Critical CVE</span>
+        <span class="legend-item"><span class="dot" style="background:#e5a00d"></span> High / Medium CVE</span>
+        <span class="legend-item"><span class="dot" style="background:#4cc38a"></span> Low CVE</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" style="margin-bottom:0;">
+    <div class="panel-head">
+      <div>
+        <h2>Priority queue</h2>
+        <p>Latest recorded asset findings.</p>
+      </div>
+      <a href="{{ url_for('findings_page') }}" class="btn btn-secondary btn-sm">View all</a>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Asset</th><th>CVE</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for f in data.finding[:7] %}
+          <tr>
+            <td>{{ lookup.asset[f.asset_id].asset_name }}</td>
+            <td class="mono">{{ lookup.vulnerability[f.vulnerability_id].reference_code }}</td>
+            <td><span class="tag {{ f.status|lower }}">{{ f.status }}</span></td>
+          </tr>
+          {% else %}
+          <tr><td colspan="3" style="color:var(--text-muted);">No findings recorded.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<div class="layout-split">
+  <section class="panel" style="margin-bottom:0;">
+    <div class="panel-head">
+      <div>
+        <h2>Findings by status and priority</h2>
+        <p>Database triggers mark findings with CVSS ≥ 9.0 as urgent.</p>
+      </div>
+      <span class="meta-count">{{ data.finding|length }} total</span>
+    </div>
+    <div class="panel-body">
+      <div class="chart-box"><canvas id="statusChart"></canvas></div>
+    </div>
+  </section>
+
+  <section class="panel" style="margin-bottom:0;">
+    <div class="panel-head">
+      <div>
+        <h2>Recent remediation notes</h2>
+        <p>Latest logged mitigation actions.</p>
+      </div>
+      <a href="{{ url_for('remediation_page') }}" class="btn btn-secondary btn-sm">Open log</a>
+    </div>
+    <div class="panel-body">
+      <div class="timeline">
+        {% for r in data.remediation[:4] %}
+        <div class="timeline-row">
+          <div>
+            <div class="mono" style="color:var(--accent);font-size:12px;">Finding #{{ r.finding_id }}</div>
+            <div style="margin-top:4px;color:var(--text-primary);font-size:13px;">{{ r.action_note }}</div>
+          </div>
+          <div class="mono" style="color:var(--text-muted);">{{ r.action_date|string|truncate(10, true, '') }}</div>
+        </div>
+        {% else %}
+        <p style="color:var(--text-muted);margin:0;">No remediation actions logged yet.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="grid-4">
+  <div class="seq-card">
+    <div class="seq-num">01</div>
+    <h3>Register assets and software</h3>
+    <p>Record devices, software products, and installed versions.</p>
+    <a href="{{ url_for('inventory_page') }}" class="seq-link">Open inventory {{ icon('arrow-right') }}</a>
+  </div>
+  <div class="seq-card">
+    <div class="seq-num">02</div>
+    <h3>Import NVD CVEs</h3>
+    <p>Fetch CVSS v3.x/v4.0 scores from NIST NVD without duplicates.</p>
+    <a href="{{ url_for('vulnerabilities_page') }}" class="seq-link">Open catalogue {{ icon('arrow-right') }}</a>
+  </div>
+  <div class="seq-card">
+    <div class="seq-num">03</div>
+    <h3>Record verified findings</h3>
+    <p>Link affected assets to CVEs. Triggers assign priority automatically.</p>
+    <a href="{{ url_for('findings_page') }}" class="seq-link">Open findings {{ icon('arrow-right') }}</a>
+  </div>
+  <div class="seq-card">
+    <div class="seq-num">04</div>
+    <h3>Log remediation and close</h3>
+    <p>Logging a note moves open findings to in progress until resolved.</p>
+    <a href="{{ url_for('remediation_page') }}" class="seq-link">Open remediation {{ icon('arrow-right') }}</a>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const telemetry = {{ telemetry_json|safe }};
+
+CVMS.renderBarChart('statusChart', {
+  labels: ['OPEN', 'IN_PROGRESS', 'RESOLVED'],
+  stacked: true,
+  datasets: [
+    {
+      label: 'Urgent',
+      data: ['OPEN', 'IN_PROGRESS', 'RESOLVED'].map(s => telemetry.status_priority[s].URGENT),
+      color: '#e5484d',
+    },
+    {
+      label: 'Normal',
+      data: ['OPEN', 'IN_PROGRESS', 'RESOLVED'].map(s => telemetry.status_priority[s].NORMAL),
+      color: '#52525b',
+    },
+  ],
+});
+
+CVMS.renderTopology('topologyGraph', 'graphTooltip', telemetry.graph);
+</script>
+{% endblock %}

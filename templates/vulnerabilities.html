@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}CVE catalogue{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="context-label">Vulnerability table</div>
+    <h1>CVE catalogue</h1>
+    <p class="subtitle">Import public NVD v2.0 entries by CVE ID or fetch recent scored records. Existing CVE IDs update in place without duplicating rows.</p>
+  </div>
+</div>
+
+<div class="callout">
+  {{ icon('info') }}
+  <div>
+    <strong>Catalogue import does not create asset findings</strong>
+    <p>Python normalizes CVSS v4.0/v3.1/v3.0 base scores and database triggers map severity automatically. Unscored or rejected CVEs are skipped.</p>
+  </div>
+</div>
+
+<div class="layout-split">
+  <section class="panel" style="margin-bottom:0;">
+    <div class="panel-head">
+      <div>
+        <h2>Import from NVD or add manually</h2>
+        <p>Enter a CVE ID such as <code>CVE-2024-3094</code>, leave blank for recent scored entries, or register a local entry below.</p>
+      </div>
+      <span class="meta-count">NVD REST v2.0</span>
+    </div>
+    <form action="{{ url_for('import_feed') }}" method="post" class="form-strip">
+      <input type="hidden" name="next" value="{{ url_for('vulnerabilities_page') }}">
+      <div class="field grow">
+        <label for="cve_id">CVE reference</label>
+        <input id="cve_id" name="cve_id" placeholder="CVE-2024-3094">
+      </div>
+      <button type="submit">{{ icon('download-cloud') }} Fetch and import</button>
+    </form>
+    <form action="{{ url_for('add_record', table='vulnerability') }}" method="post" class="form-strip" style="border-bottom:0;">
+      <input type="hidden" name="next" value="{{ url_for('vulnerabilities_page') }}">
+      <div class="field">
+        <label for="ref_code">Reference code</label>
+        <input id="ref_code" name="reference_code" required maxlength="30" placeholder="LOCAL-001" style="width:130px;">
+      </div>
+      <div class="field grow">
+        <label for="vuln_title">Title / description</label>
+        <input id="vuln_title" name="title" required maxlength="200" placeholder="Outdated TLS cipher configuration">
+      </div>
+      <div class="field">
+        <label for="vuln_cvss">CVSS (0–10)</label>
+        <input id="vuln_cvss" name="cvss_score" type="number" step="0.1" min="0" max="10" required placeholder="7.5" style="width:100px;">
+      </div>
+      <button type="submit" class="btn-secondary">{{ icon('plus') }} Add entry</button>
+    </form>
+  </section>
+
+  <section class="panel" style="margin-bottom:0;">
+    <div class="panel-head">
+      <div><h2>CVSS score distribution</h2></div>
+      <span class="meta-count">{{ data.vulnerability|length }} records</span>
+    </div>
+    <div class="panel-body">
+      <div class="chart-box" style="height:130px;"><canvas id="cvssChart"></canvas></div>
+    </div>
+  </section>
+</div>
+
+<section class="panel" style="margin-top:20px;">
+  <div class="panel-head">
+    <div>
+      <h2>Stored vulnerabilities</h2>
+      <p>Sorted by CVSS base score descending.</p>
+    </div>
+    <span class="meta-count" id="cveCount">{{ data.vulnerability|length }} records</span>
+  </div>
+
+  <div class="toolbar">
+    <div class="filter-group" id="sevFilters">
+      <button type="button" class="filter-btn active" data-sev="ALL">All</button>
+      <button type="button" class="filter-btn" data-sev="CRITICAL">Critical</button>
+      <button type="button" class="filter-btn" data-sev="HIGH">High</button>
+      <button type="button" class="filter-btn" data-sev="MEDIUM">Medium</button>
+      <button type="button" class="filter-btn" data-sev="LOW">Low</button>
+      <button type="button" class="filter-btn" data-sev="NONE">None</button>
+    </div>
+    <input type="search" id="cveSearch" class="search-input" placeholder="Search">
+  </div>
+
+  <div class="table-wrap">
+    <table id="cveTable">
+      <thead>
+        <tr><th>Reference</th><th>Description &amp; CVSS update</th><th>CVSS</th><th>Severity</th><th style="text-align:right;">Action</th></tr>
+      </thead>
+      <tbody>
+        {% for v in data.vulnerability|rejectattr("cvss_score", "none")|sort(attribute="cvss_score", reverse=true) %}
+        {% set pct = ((v.cvss_score / 10.0) * 100)|round|int %}
+        {% set bar_color = '#e5484d' if v.cvss_score >= 9 else ('#e5a00d' if v.cvss_score >= 4 else '#4cc38a') %}
+        <tr data-sev="{{ v.severity }}">
+          <td class="mono">{{ v.reference_code }}</td>
+          <td>
+            <form method="post" action="{{ url_for('update_record', table='vulnerability') }}" class="inline-form">
+              <input type="hidden" name="next" value="{{ url_for('vulnerabilities_page') }}">
+              <input type="hidden" name="vulnerability_id" value="{{ v.vulnerability_id }}">
+              <input name="title" value="{{ v.title }}" required maxlength="200" aria-label="Title for {{ v.reference_code }}" style="flex:1;min-width:180px;">
+              <input name="cvss_score" type="number" step="0.1" min="0" max="10" value="{{ '%.1f'|format(v.cvss_score) }}" required aria-label="CVSS score for {{ v.reference_code }}" style="width:72px;">
+              <button type="submit" class="btn-secondary btn-sm">{{ icon('check') }} Save</button>
+            </form>
+          </td>
+          <td>
+            <div class="cvss-cell">
+              <span class="mono" style="min-width:28px;">{{ "%.1f"|format(v.cvss_score) }}</span>
+              <div class="cvss-track"><div class="cvss-fill" style="width:{{ pct }}%;background:{{ bar_color }};"></div></div>
+            </div>
+          </td>
+          <td><span class="tag {{ v.severity|lower }}">{{ v.severity }}</span></td>
+          <td style="text-align:right;">
+            <form method="post" action="{{ url_for('delete_record', table='vulnerability') }}" style="display:inline;" onsubmit="return confirm('Remove {{ v.reference_code|e }} and all linked findings and remediation notes?');">
+              <input type="hidden" name="next" value="{{ url_for('vulnerabilities_page') }}">
+              <input type="hidden" name="vulnerability_id" value="{{ v.vulnerability_id }}">
+              <button type="submit" class="btn-danger btn-sm">{{ icon('trash-2') }} Remove</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+        {% for v in data.vulnerability if v.cvss_score is none %}
+        <tr data-sev="{{ v.severity }}">
+          <td class="mono">{{ v.reference_code }}</td>
+          <td>
+            <form method="post" action="{{ url_for('update_record', table='vulnerability') }}" class="inline-form">
+              <input type="hidden" name="next" value="{{ url_for('vulnerabilities_page') }}">
+              <input type="hidden" name="vulnerability_id" value="{{ v.vulnerability_id }}">
+              <input name="title" value="{{ v.title }}" required maxlength="200" aria-label="Title for {{ v.reference_code }}" style="flex:1;min-width:180px;">
+              <input name="cvss_score" type="number" step="0.1" min="0" max="10" required placeholder="0.0" aria-label="CVSS score for {{ v.reference_code }}" style="width:72px;">
+              <button type="submit" class="btn-secondary btn-sm">{{ icon('check') }} Save</button>
+            </form>
+          </td>
+          <td class="mono">—</td>
+          <td><span class="tag {{ v.severity|lower }}">{{ v.severity }}</span></td>
+          <td style="text-align:right;">
+            <form method="post" action="{{ url_for('delete_record', table='vulnerability') }}" style="display:inline;" onsubmit="return confirm('Remove {{ v.reference_code|e }} and all linked findings and remediation notes?');">
+              <input type="hidden" name="next" value="{{ url_for('vulnerabilities_page') }}">
+              <input type="hidden" name="vulnerability_id" value="{{ v.vulnerability_id }}">
+              <button type="submit" class="btn-danger btn-sm">{{ icon('trash-2') }} Remove</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+        {% if not data.vulnerability %}
+        <tr><td colspan="5" style="color:var(--text-muted);">No vulnerabilities recorded.</td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const telemetry = {{ telemetry_json|safe }};
+CVMS.renderBarChart('cvssChart', {
+  labels: ['0–3.9', '4–6.9', '7–8.9', '9–10'],
+  showLegend: false,
+  datasets: [{
+    data: telemetry.cvss_buckets,
+    colors: ['#4cc38a', '#85858b', '#e5a00d', '#e5484d'],
+  }],
+});
+
+(function setupFilters() {
+  let activeSev = 'ALL';
+  const rows = Array.from(document.querySelectorAll('#cveTable tbody tr[data-sev]'));
+  const search = document.getElementById('cveSearch');
+  const count = document.getElementById('cveCount');
+
+  function apply() {
+    const q = search.value.trim().toLowerCase();
+    let visible = 0;
+    rows.forEach(tr => {
+      const matchSev = activeSev === 'ALL' || tr.dataset.sev === activeSev;
+      const text = tr.textContent.toLowerCase() + ' ' + Array.from(tr.querySelectorAll('input')).map(i => i.value.toLowerCase()).join(' ');
+      const matchText = !q || text.includes(q);
+      const show = matchSev && matchText;
+      tr.style.display = show ? '' : 'none';
+      if (show) visible++;
+    });
+    count.textContent = `${visible} records`;
+  }
+
+  document.querySelectorAll('#sevFilters .filter-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#sevFilters .filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeSev = btn.dataset.sev;
+      apply();
+    });
+  });
+  search.addEventListener('input', apply);
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Remediation log{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="context-label">Remediation table</div>
+    <h1>Remediation log</h1>
+    <p class="subtitle">Record patches, configuration changes, and verification notes against asset findings.</p>
+  </div>
+</div>
+
+<div class="callout">
+  {{ icon('git-commit') }}
+  <div>
+    <strong>Automatic status transition</strong>
+    <p><code>trg_remediation_progress</code> moves an <code>OPEN</code> finding to <code>IN_PROGRESS</code> when a remediation note is added. Marking a finding <code>RESOLVED</code> remains an explicit manual step on <a href="{{ url_for('findings_page') }}" style="color:var(--accent);text-decoration:underline;">Asset findings</a>.</p>
+  </div>
+</div>
+
+<section class="panel">
+  <div class="panel-head">
+    <div>
+      <h2>Log remediation action</h2>
+      <p>Select a finding and describe the mitigation performed.</p>
+    </div>
+    <span class="meta-count">{{ data.remediation|length }} actions</span>
+  </div>
+  <form action="{{ url_for('add_record', table='remediation') }}" method="post" class="form-strip">
+    <input type="hidden" name="next" value="{{ url_for('remediation_page') }}">
+    <div class="field grow">
+      <label for="rem_finding">Finding</label>
+      <select id="rem_finding" name="finding_id" required>
+        {% for f in data.finding %}
+        <option value="{{ f.finding_id }}">#{{ f.finding_id }} · {{ lookup.asset[f.asset_id].asset_name }} · {{ lookup.vulnerability[f.vulnerability_id].reference_code }} ({{ f.status }})</option>
+        {% else %}
+        <option value="">No findings available</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="field grow">
+      <label for="action_note">Action note</label>
+      <input id="action_note" name="action_note" required maxlength="300" placeholder="Applied vendor patch and verified service restart">
+    </div>
+    <button type="submit">{{ icon('check') }} Log action</button>
+  </form>
+
+  <div class="panel-body">
+    <div class="timeline">
+      {% for r in data.remediation|reverse %}
+      {% set f = lookup.finding[r.finding_id] %}
+      <div class="timeline-row" style="align-items:center;">
+        <div style="flex:1;">
+          <div class="mono" style="color:var(--accent);font-size:12px;">
+            #{{ r.remediation_id }} · Finding #{{ r.finding_id }} ({{ lookup.asset[f.asset_id].asset_name }} · {{ lookup.vulnerability[f.vulnerability_id].reference_code }}) · {{ r.action_date|string|truncate(10, true, '') }}
+          </div>
+          <form method="post" action="{{ url_for('update_record', table='remediation') }}" class="inline-form" style="margin-top:8px;">
+            <input type="hidden" name="next" value="{{ url_for('remediation_page') }}">
+            <input type="hidden" name="remediation_id" value="{{ r.remediation_id }}">
+            <input name="action_note" value="{{ r.action_note }}" required maxlength="300" aria-label="Action note {{ r.remediation_id }}" style="flex:1;">
+            <button type="submit" class="btn-secondary btn-sm">Save</button>
+          </form>
+        </div>
+        <form method="post" action="{{ url_for('delete_record', table='remediation') }}" style="display:inline;" onsubmit="return confirm('Remove remediation note #{{ r.remediation_id }}?');">
+          <input type="hidden" name="next" value="{{ url_for('remediation_page') }}">
+          <input type="hidden" name="remediation_id" value="{{ r.remediation_id }}">
+          <button type="submit" class="btn-danger btn-sm">{{ icon('trash-2') }} Remove</button>
+        </form>
+      </div>
+      {% else %}
+      <p style="color:var(--text-muted);margin:0;">No remediation actions logged yet.</p>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

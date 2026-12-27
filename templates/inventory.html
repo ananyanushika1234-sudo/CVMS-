@@ -1,0 +1,217 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Assets &amp; software{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="context-label">Inventory tables</div>
+    <h1>Assets, software, and installations</h1>
+    <p class="subtitle">Manage devices, the normalized software catalogue, and installed version mappings.</p>
+  </div>
+</div>
+
+<div class="callout">
+  {{ icon('layers') }}
+  <div>
+    <strong>Three-table inventory model</strong>
+    <p>Separating <code>ASSET</code> and <code>SOFTWARE</code> via <code>ASSET_SOFTWARE</code> prevents duplicate vendor strings and records exact installed versions per host.</p>
+  </div>
+</div>
+
+<section class="panel">
+  <div class="panel-head">
+    <div>
+      <h2>Installed software and open findings per asset</h2>
+    </div>
+    <span class="meta-count">{{ data.asset|length }} assets</span>
+  </div>
+  <div class="panel-body">
+    <div class="chart-box" style="height:200px;"><canvas id="assetChart"></canvas></div>
+  </div>
+</section>
+
+<div class="grid-2">
+  <section class="panel" style="margin-bottom:0;">
+    <div class="panel-head">
+      <div><h2>Asset inventory</h2></div>
+      <span class="meta-count">{{ data.asset|length }} records</span>
+    </div>
+    <form action="{{ url_for('add_record', table='asset') }}" method="post" class="form-strip">
+      <input type="hidden" name="next" value="{{ url_for('inventory_page') }}">
+      <div class="field grow">
+        <label for="asset_name">Asset name</label>
+        <input id="asset_name" name="asset_name" required maxlength="100" placeholder="Lab PC 02">
+      </div>
+      <div class="field">
+        <label for="asset_type">Type</label>
+        <select id="asset_type" name="asset_type">
+          <option>WORKSTATION</option>
+          <option>SERVER</option>
+          <option>NETWORK_DEVICE</option>
+          <option>OTHER</option>
+        </select>
+      </div>
+      <button type="submit">{{ icon('plus') }} Add asset</button>
+    </form>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>ID</th><th>Asset name &amp; type</th><th style="text-align:right;">Action</th></tr></thead>
+        <tbody>
+          {% for a in data.asset %}
+          <tr>
+            <td class="mono">#{{ a.asset_id }}</td>
+            <td>
+              <form method="post" action="{{ url_for('update_record', table='asset') }}" class="inline-form">
+                <input type="hidden" name="next" value="{{ url_for('inventory_page') }}">
+                <input type="hidden" name="asset_id" value="{{ a.asset_id }}">
+                <input name="asset_name" value="{{ a.asset_name }}" required maxlength="100" aria-label="Asset name {{ a.asset_id }}" style="min-width:110px;flex:1;">
+                <select name="asset_type" aria-label="Asset type {{ a.asset_id }}">
+                  {% for t in ('WORKSTATION', 'SERVER', 'NETWORK_DEVICE', 'OTHER') %}
+                  <option {{ 'selected' if a.asset_type == t }}>{{ t }}</option>
+                  {% endfor %}
+                </select>
+                <button type="submit" class="btn-secondary btn-sm">Save</button>
+              </form>
+            </td>
+            <td style="text-align:right;">
+              <form method="post" action="{{ url_for('delete_record', table='asset') }}" style="display:inline;" onsubmit="return confirm('Remove asset {{ a.asset_name|e }} and its linked installations, findings, and remediation notes?');">
+                <input type="hidden" name="next" value="{{ url_for('inventory_page') }}">
+                <input type="hidden" name="asset_id" value="{{ a.asset_id }}">
+                <button type="submit" class="btn-danger btn-sm">{{ icon('trash-2') }} Remove</button>
+              </form>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="3" style="color:var(--text-muted);">No assets registered. Add an asset above to begin.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel" style="margin-bottom:0;">
+    <div class="panel-head">
+      <div><h2>Software catalogue</h2></div>
+      <span class="meta-count">{{ data.software|length }} records</span>
+    </div>
+    <form action="{{ url_for('add_record', table='software') }}" method="post" class="form-strip">
+      <input type="hidden" name="next" value="{{ url_for('inventory_page') }}">
+      <div class="field grow">
+        <label for="vendor">Vendor</label>
+        <input id="vendor" name="vendor" required maxlength="80" placeholder="OpenSSL">
+      </div>
+      <div class="field grow">
+        <label for="product_name">Product</label>
+        <input id="product_name" name="product_name" required maxlength="100" placeholder="libssl">
+      </div>
+      <button type="submit">{{ icon('plus') }} Add software</button>
+    </form>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>ID</th><th>Vendor &amp; product</th><th style="text-align:right;">Action</th></tr></thead>
+        <tbody>
+          {% for s in data.software %}
+          <tr>
+            <td class="mono">#{{ s.software_id }}</td>
+            <td>
+              <form method="post" action="{{ url_for('update_record', table='software') }}" class="inline-form">
+                <input type="hidden" name="next" value="{{ url_for('inventory_page') }}">
+                <input type="hidden" name="software_id" value="{{ s.software_id }}">
+                <input name="vendor" value="{{ s.vendor }}" required maxlength="80" aria-label="Vendor {{ s.software_id }}" style="min-width:90px;flex:1;">
+                <input name="product_name" value="{{ s.product_name }}" required maxlength="100" aria-label="Product {{ s.software_id }}" style="min-width:110px;flex:1;">
+                <button type="submit" class="btn-secondary btn-sm">Save</button>
+              </form>
+            </td>
+            <td style="text-align:right;">
+              <form method="post" action="{{ url_for('delete_record', table='software') }}" style="display:inline;" onsubmit="return confirm('Remove software {{ s.vendor|e }} {{ s.product_name|e }} and its installations?');">
+                <input type="hidden" name="next" value="{{ url_for('inventory_page') }}">
+                <input type="hidden" name="software_id" value="{{ s.software_id }}">
+                <button type="submit" class="btn-danger btn-sm">{{ icon('trash-2') }} Remove</button>
+              </form>
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="3" style="color:var(--text-muted);">No software registered.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<section class="panel" style="margin-top:20px;">
+  <div class="panel-head">
+    <div>
+      <h2>Software installations</h2>
+      <p>Link a software product and its installed version to an asset.</p>
+    </div>
+    <span class="meta-count">{{ data.asset_software|length }} installations</span>
+  </div>
+  <form action="{{ url_for('add_record', table='asset_software') }}" method="post" class="form-strip">
+    <input type="hidden" name="next" value="{{ url_for('inventory_page') }}">
+    <div class="field grow">
+      <label for="inst_asset">Asset</label>
+      <select id="inst_asset" name="asset_id" required>
+        {% for a in data.asset %}<option value="{{ a.asset_id }}">{{ a.asset_name }}</option>{% else %}<option value="">No assets available</option>{% endfor %}
+      </select>
+    </div>
+    <div class="field grow">
+      <label for="inst_sw">Software</label>
+      <select id="inst_sw" name="software_id" required>
+        {% for s in data.software %}<option value="{{ s.software_id }}">{{ s.vendor }} · {{ s.product_name }}</option>{% else %}<option value="">No software available</option>{% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label for="inst_ver">Version</label>
+      <input id="inst_ver" name="installed_version" required maxlength="40" placeholder="3.0.12">
+    </div>
+    <button type="submit">{{ icon('link') }} Link installation</button>
+  </form>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>ID</th><th>Asset</th><th>Vendor</th><th>Product</th><th>Version</th><th style="text-align:right;">Action</th></tr></thead>
+      <tbody>
+        {% for i in data.asset_software %}
+        <tr>
+          <td class="mono">#{{ i.installation_id }}</td>
+          <td>{{ lookup.asset[i.asset_id].asset_name }}</td>
+          <td style="color:var(--text-secondary);">{{ lookup.software[i.software_id].vendor }}</td>
+          <td>{{ lookup.software[i.software_id].product_name }}</td>
+          <td>
+            <form method="post" action="{{ url_for('update_record', table='asset_software') }}" class="inline-form">
+              <input type="hidden" name="next" value="{{ url_for('inventory_page') }}">
+              <input type="hidden" name="installation_id" value="{{ i.installation_id }}">
+              <input name="installed_version" value="{{ i.installed_version }}" required maxlength="40" class="mono" aria-label="Installed version {{ i.installation_id }}" style="width:96px;">
+              <button type="submit" class="btn-secondary btn-sm">Save</button>
+            </form>
+          </td>
+          <td style="text-align:right;">
+            <form method="post" action="{{ url_for('delete_record', table='asset_software') }}" style="display:inline;" onsubmit="return confirm('Remove this software installation mapping?');">
+              <input type="hidden" name="next" value="{{ url_for('inventory_page') }}">
+              <input type="hidden" name="installation_id" value="{{ i.installation_id }}">
+              <button type="submit" class="btn-danger btn-sm">{{ icon('trash-2') }} Remove</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" style="color:var(--text-muted);">No software installations recorded.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const telemetry = {{ telemetry_json|safe }};
+CVMS.renderBarChart('assetChart', {
+  labels: telemetry.asset_stats.map(a => a.name.length > 20 ? a.name.slice(0, 18) + '…' : a.name),
+  datasets: [
+    { label: 'Installed software', data: telemetry.asset_stats.map(a => a.software), color: '#52525b' },
+    { label: 'Unresolved findings', data: telemetry.asset_stats.map(a => a.findings), color: '#e5484d' },
+  ],
+});
+</script>
+{% endblock %}

@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Schema &amp; reports{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="context-label">Database architecture</div>
+    <h1>Schema, triggers, and live SQL reports</h1>
+    <p class="subtitle">Six-table relational model with five binary relationships, four automated triggers, and live execution of <code>sql/reports.sql</code>.</p>
+  </div>
+  <div class="header-actions">
+    <a href="{{ url_for('docs_file', filename='CVMS-6-Table-Chen-ERD.pdf') }}" target="_blank" class="btn btn-secondary">{{ icon('file-text') }} Chen ERD (PDF)</a>
+    <a href="{{ url_for('docs_file', filename='CVMS-Relational-Schema.pdf') }}" target="_blank" class="btn btn-secondary">{{ icon('file-text') }} Relational schema (PDF)</a>
+  </div>
+</div>
+
+<div class="grid-4">
+  <div class="seq-card">
+    <div class="seq-num">Trigger 01</div>
+    <h3><code>trg_cvss_severity</code></h3>
+    <p>Maps CVSS base score: 0 NONE, 0.1–3.9 LOW, 4.0–6.9 MEDIUM, 7.0–8.9 HIGH, 9.0–10 CRITICAL.</p>
+  </div>
+  <div class="seq-card">
+    <div class="seq-num">Trigger 02</div>
+    <h3><code>trg_finding_priority</code></h3>
+    <p>Sets <code>URGENT</code> when linked CVE has CVSS ≥ 9.0, otherwise <code>NORMAL</code>, and refreshes <code>UPDATED_ON</code>.</p>
+  </div>
+  <div class="seq-card">
+    <div class="seq-num">Trigger 03</div>
+    <h3><code>trg_refresh_priority</code></h3>
+    <p>Updates linked finding priorities whenever a vulnerability's CVSS score changes.</p>
+  </div>
+  <div class="seq-card">
+    <div class="seq-num">Trigger 04</div>
+    <h3><code>trg_remediation_progress</code></h3>
+    <p>Moves an <code>OPEN</code> finding to <code>IN_PROGRESS</code> after a remediation action is recorded.</p>
+  </div>
+</div>
+
+<div class="grid-2">
+  <section class="panel" style="margin-bottom:0;">
+    <div class="panel-head">
+      <div><h2>Chen entity-relationship diagram</h2></div>
+      <span class="meta-count">6 entities · 5 relations</span>
+    </div>
+    <div class="panel-body">
+      <div class="diagram-frame">
+        <img src="{{ url_for('docs_file', filename='CVMS-6-Table-Chen-ERD.svg') }}" alt="CVMS 6-Table Chen ERD">
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" style="margin-bottom:0;">
+    <div class="panel-head">
+      <div><h2>Relational schema</h2></div>
+      <span class="meta-count">PK and FK constraints</span>
+    </div>
+    <div class="panel-body">
+      <div class="diagram-frame">
+        <img src="{{ url_for('docs_file', filename='CVMS-Relational-Schema.png') }}" alt="CVMS Relational Schema">
+      </div>
+    </div>
+  </section>
+</div>
+
+<section class="panel" style="margin-top:20px;">
+  <div class="panel-head">
+    <div><h2>Report 1: Unresolved findings and severity</h2></div>
+    <span class="meta-count">{{ report_unresolved|length }} rows</span>
+  </div>
+  <div class="panel-body" style="padding-bottom:0;">
+    <pre class="sql-block">SELECT a.asset_name, v.reference_code, v.title, v.severity, f.status
+FROM finding f
+JOIN asset a ON a.asset_id = f.asset_id
+JOIN vulnerability v ON v.vulnerability_id = f.vulnerability_id
+WHERE f.status IN ('OPEN','IN_PROGRESS')
+ORDER BY a.asset_name, v.reference_code;</pre>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Asset</th><th>Reference</th><th>Title</th><th>Severity</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for r in report_unresolved %}
+        <tr><td>{{ r.asset_name }}</td><td class="mono">{{ r.reference_code }}</td><td>{{ r.title }}</td><td><span class="tag {{ r.severity|lower }}">{{ r.severity }}</span></td><td><span class="tag {{ r.status|lower }}">{{ r.status }}</span></td></tr>
+        {% else %}
+        <tr><td colspan="5" style="color:var(--text-muted);">No unresolved findings.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<div class="grid-2">
+  <section class="panel" style="margin-bottom:0;">
+    <div class="panel-head">
+      <div><h2>Report 2: Installed software inventory</h2></div>
+      <span class="meta-count">{{ report_inventory|length }} rows</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Asset</th><th>Vendor</th><th>Product</th><th>Version</th></tr></thead>
+        <tbody>
+          {% for r in report_inventory %}
+          <tr><td>{{ r.asset_name }}</td><td>{{ r.vendor }}</td><td>{{ r.product_name }}</td><td class="mono">{{ r.installed_version }}</td></tr>
+          {% else %}
+          <tr><td colspan="4" style="color:var(--text-muted);">No software installations recorded.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel" style="margin-bottom:0;">
+    <div class="panel-head">
+      <div><h2>Report 3: Remediation notes</h2></div>
+      <span class="meta-count">{{ report_remediation|length }} rows</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Finding</th><th>Asset</th><th>CVE</th><th>Date</th><th>Action</th></tr></thead>
+        <tbody>
+          {% for r in report_remediation %}
+          <tr><td class="mono">#{{ r.finding_id }}</td><td>{{ r.asset_name }}</td><td class="mono">{{ r.reference_code }}</td><td class="mono">{{ r.action_date|string|truncate(10, true, '') }}</td><td>{{ r.action_note }}</td></tr>
+          {% else %}
+          <tr><td colspan="5" style="color:var(--text-muted);">No remediation notes logged.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

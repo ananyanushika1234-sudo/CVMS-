@@ -1,0 +1,78 @@
+{% from "_icons.html" import icon %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{% block title %}CVMS{% endblock %} · Vulnerability ledger</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="{{ url_for('static', filename='cvms.js') }}"></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <a href="{{ url_for('dashboard') }}" class="brand">
+      <div class="brand-mark">CV</div>
+      <div class="brand-text">
+        <strong>CVMS</strong>
+        <small>Vulnerability ledger</small>
+      </div>
+    </a>
+
+    <div class="nav-section">Workspace</div>
+    <nav class="nav-list" aria-label="Workspace navigation">
+      <a href="{{ url_for('dashboard') }}" class="nav-link {{ 'active' if active_page == 'overview' }}">
+        {{ icon('layout-dashboard') }}<span>Overview</span>
+      </a>
+      <a href="{{ url_for('vulnerabilities_page') }}" class="nav-link {{ 'active' if active_page == 'vulnerabilities' }}">
+        {{ icon('shield-alert') }}<span>CVE catalogue</span>
+        <span class="nav-count">{{ data.vulnerability|length }}</span>
+      </a>
+      <a href="{{ url_for('findings_page') }}" class="nav-link {{ 'active' if active_page == 'findings' }}">
+        {{ icon('crosshair') }}<span>Asset findings</span>
+        <span class="nav-count {{ 'urgent' if urgent > 0 }}">{{ unresolved }}</span>
+      </a>
+      <a href="{{ url_for('inventory_page') }}" class="nav-link {{ 'active' if active_page == 'inventory' }}">
+        {{ icon('server') }}<span>Assets &amp; software</span>
+        <span class="nav-count">{{ data.asset|length }}</span>
+      </a>
+      <a href="{{ url_for('remediation_page') }}" class="nav-link {{ 'active' if active_page == 'remediation' }}">
+        {{ icon('wrench') }}<span>Remediation log</span>
+        <span class="nav-count">{{ data.remediation|length }}</span>
+      </a>
+    </nav>
+
+    <div class="nav-section">Engineering</div>
+    <nav class="nav-list" aria-label="Engineering navigation">
+      <a href="{{ url_for('architecture_page') }}" class="nav-link {{ 'active' if active_page == 'architecture' }}">
+        {{ icon('database') }}<span>Schema &amp; reports</span>
+      </a>
+    </nav>
+
+    <div class="side-foot">
+      <div class="db-status"><span class="status-dot"></span> {{ "Oracle Database" if mode == "oracle" else "SQLite local demo" }}</div>
+      <div style="margin-top:4px;">6 tables · 4 triggers</div>
+    </div>
+  </aside>
+
+  <main>
+    {% for kind, msg in get_flashed_messages(with_categories=true) %}
+      <div role="status" class="notice {{ kind }}">
+        {{ icon('alert-triangle' if kind == 'error' else 'check-circle-2') }}
+        <span>{{ msg }}</span>
+      </div>
+    {% endfor %}
+
+    {% block content %}{% endblock %}
+
+    <footer>
+      <span>CVMS · 6-table vulnerability ledger</span>
+      <span>Backend: {{ mode|upper }}</span>
+    </footer>
+  </main>
+
+  {% block scripts %}{% endblock %}
+</body>
+</html>
